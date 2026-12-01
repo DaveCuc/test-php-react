@@ -88,7 +88,7 @@ export const CourseSidebar = ({ course, progressCount, currentChapterId, current
                   label={item.title}
                   isCompleted={hasPassed} 
                   courseId={course.id}
-                  isLocked={!course.is_free && !purchase}
+                  isLocked={!purchase}
                   isActive={item.id === currentExamId}
                   isExam={true}
                 />

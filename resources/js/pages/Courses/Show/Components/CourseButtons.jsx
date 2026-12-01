@@ -11,41 +11,33 @@ function formatPrice(price) {
 
 export const CourseEnrollButton = ({
   courseId,
-  price,
-  isFree
 }) => {
   const [isLoading, setIsLoading] = useState(false);
-  const canCheckout = isFree || Number(price) > 0;
 
-  const onClick = async () => {
-    if (!canCheckout) return;
-
-    try {
-      setIsLoading(true);
-      router.post(`/courses/${courseId}/checkout`, {}, {
-        preserveScroll: true,
-        onError: (errors) => {
-          const firstError = Object.values(errors || {})[0];
-          if (firstError) {
-            alert(firstError);
-          }
-        },
-      });
-    } catch {
-      console.error("Algo salió mal");
-    } finally {
-      setIsLoading(false);
-    }
+  const onClick = () => {
+    setIsLoading(true);
+    router.post(`/courses/${courseId}/checkout`, {}, {
+      preserveScroll: true,
+      onError: (errors) => {
+        const firstError = Object.values(errors || {})[0];
+        if (firstError) {
+          alert(firstError);
+        }
+      },
+      onFinish: () => {
+        setIsLoading(false);
+      },
+    });
   }
 
   return (
     <Button
       onClick={onClick}
-      disabled={isLoading || !canCheckout}
+      disabled={isLoading}
       size="sm"
       className="w-full md:w-auto"
     >
-      {isFree ? "Inscribirse" : (canCheckout ? `Comprar por ${formatPrice(price)}` : "No disponible")}
+      {isLoading ? "Inscribiendo..." : "Inscribirse gratis"}
     </Button>
   )
 }

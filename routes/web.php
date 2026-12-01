@@ -371,6 +371,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         $course = \App\Models\Course::create([
             'title' => $request->title,
             'user_id' => Auth::id(),
+            'is_free' => true,
         ]);
         return redirect()->route('teacher.courses.edit', $course->id);
     });

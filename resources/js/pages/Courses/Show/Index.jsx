@@ -32,7 +32,7 @@ export default function CourseShow({
         <Banner variant="successSolid" label="Ya completaste este capítulo." />
       )}
       {isLocked && (
-        <Banner variant="warningSolid" label="Necesitas comprar este curso para ver este capítulo." />
+        <Banner variant="warningSolid" label="Necesitas inscribirte en este curso para ver este capítulo." />
       )}
 
       <div className="flex flex-col max-w-4xl mx-auto pb-20 mt-6">

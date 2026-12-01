@@ -504,7 +504,10 @@ class DirectoryTradeController extends Controller
         }
 
         $validated = $request->validate([
-            'rejection_reason' => ['required', 'string', 'max:1000'],
+            'rejection_reason' => ['required', 'string', 'max:5000'],
+        ], [
+            'rejection_reason.required' => 'Debes escribir el motivo del rechazo.',
+            'rejection_reason.max' => 'El motivo del rechazo no debe superar los 5000 caracteres.',
         ]);
 
         $trade->update([

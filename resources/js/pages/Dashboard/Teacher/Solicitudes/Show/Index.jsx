@@ -17,21 +17,35 @@ import {
     DialogTrigger,
 } from "@/Components/ui/dialog";
 
+const MAX_REJECTION_REASON_LENGTH = 5000;
+
 export default function TeacherSolicitudShow({ trade }) {
     const [isRejectOpen, setIsRejectOpen] = useState(false);
     const [rejectReason, setRejectReason] = useState("");
+    const [rejectError, setRejectError] = useState("");
+    const [isSubmittingReject, setIsSubmittingReject] = useState(false);
 
     const approve = () => {
         router.patch(`/teacher/solicitudes/${trade.id}/approve`);
     };
 
     const reject = () => {
-        if (!rejectReason.trim()) return;
+        if (!rejectReason.trim() || rejectReason.length > MAX_REJECTION_REASON_LENGTH) return;
+        setIsSubmittingReject(true);
+        setRejectError("");
         router.patch(`/teacher/solicitudes/${trade.id}/reject`, { rejection_reason: rejectReason }, {
+            preserveScroll: true,
             onSuccess: () => {
+                setIsSubmittingReject(false);
                 setIsRejectOpen(false);
                 setRejectReason("");
-            }
+                setRejectError("");
+            },
+            onError: (errors) => {
+                setIsSubmittingReject(false);
+                const firstError = Object.values(errors || {})[0];
+                setRejectError(firstError || "No se pudo registrar el rechazo. Revisa el texto e intenta de nuevo.");
+            },
         });
     };
 
@@ -123,13 +137,27 @@ export default function TeacherSolicitudShow({ trade }) {
                                     </DialogHeader>
                                     <Textarea
                                         value={rejectReason}
-                                        onChange={(e) => setRejectReason(e.target.value)}
+                                        onChange={(e) => {
+                                            setRejectReason(e.target.value);
+                                            setRejectError("");
+                                        }}
+                                        maxLength={MAX_REJECTION_REASON_LENGTH}
                                         placeholder="Escribe el motivo del rechazo aquí..."
-                                        className="min-h-[100px] rounded-none border-brand-soft focus-visible:ring-brand"
+                                        className="min-h-[120px] rounded-none border-brand-soft focus-visible:ring-brand"
                                     />
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className={rejectReason.length > MAX_REJECTION_REASON_LENGTH ? "font-medium text-red-600" : "text-muted-foreground"}>
+                                            {rejectReason.length} / {MAX_REJECTION_REASON_LENGTH} caracteres
+                                        </span>
+                                    </div>
+                                    {rejectError && (
+                                        <p className="text-sm font-medium text-red-600">{rejectError}</p>
+                                    )}
                                     <DialogFooter>
-                                        <Button variant="outline" onClick={() => setIsRejectOpen(false)} className="rounded-none">Cancelar</Button>
-                                        <Button variant="destructive" onClick={reject} disabled={!rejectReason.trim()} className="rounded-none">Confirmar Rechazo</Button>
+                                        <Button variant="outline" onClick={() => setIsRejectOpen(false)} disabled={isSubmittingReject} className="rounded-none">Cancelar</Button>
+                                        <Button variant="destructive" onClick={reject} disabled={isSubmittingReject || !rejectReason.trim() || rejectReason.length > MAX_REJECTION_REASON_LENGTH} className="rounded-none">
+                                            {isSubmittingReject ? "Enviando..." : "Confirmar Rechazo"}
+                                        </Button>
                                     </DialogFooter>
                                 </DialogContent>
                             </Dialog>

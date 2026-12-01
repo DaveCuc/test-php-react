@@ -4,6 +4,7 @@ import { ImageIcon, PlusCircle, Trash2 } from "lucide-react";
 
 import { Button } from "@/Components/ui/button";
 import { CustomFileUpload } from "@/Components/CustomFileUpload";
+import { optimizeImages } from "@/lib/image-optimizer";
 
 const GALLERY_LIMIT = 10;
 
@@ -12,11 +13,12 @@ export function ContentGalleryForm({ initialData, tradeId }) {
     const [files, setFiles] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [errorMessage, setErrorMessage] = useState("");
 
     const gallery = initialData.gallery_images || [];
     const remainingSlots = Math.max(GALLERY_LIMIT - gallery.length, 0);
 
-    const onUpload = (e) => {
+    const onUpload = async (e) => {
         e.preventDefault();
 
         if (!files.length || !remainingSlots) {
@@ -24,8 +26,9 @@ export function ContentGalleryForm({ initialData, tradeId }) {
         }
 
         setIsLoading(true);
+        setErrorMessage("");
 
-        const nextFiles = files.slice(0, remainingSlots);
+        const nextFiles = await optimizeImages(files.slice(0, remainingSlots));
         const formData = new FormData();
 
         nextFiles.forEach((image, index) => {
@@ -42,11 +45,14 @@ export function ContentGalleryForm({ initialData, tradeId }) {
                     setFiles([]);
                     setIsLoading(false);
                     setProgress(0);
+                    setErrorMessage("");
                     setIsEditing(false);
                 },
-                onError: () => {
+                onError: (errors) => {
                     setIsLoading(false);
                     setProgress(0);
+                    const firstError = Object.values(errors || {})[0];
+                    setErrorMessage(firstError || "No se pudieron subir las fotografías. Verifica formato y tamaño.");
                 },
             },
         );
@@ -124,12 +130,21 @@ export function ContentGalleryForm({ initialData, tradeId }) {
                         multiple={true}
                         file={files}
                         progress={progress}
-                        onChange={(e) => setFiles(Array.from(e.target.files || []))}
+                        onChange={(e) => {
+                            setFiles(Array.from(e.target.files || []));
+                            setErrorMessage("");
+                        }}
                         isLoading={isLoading}
                     />
+                    {errorMessage && (
+                        <p className="text-sm font-medium text-red-600">{errorMessage}</p>
+                    )}
                     <Button disabled={!files.length || isLoading || !remainingSlots} type="submit" className="w-full md:w-auto rounded-none bg-brand text-white hover:bg-brand-darker font-bold uppercase tracking-wider">
                         Subir y Guardar{files.length > 1 ? "s" : ""}
                     </Button>
+                    <p className="text-xs text-muted-foreground">
+                        JPG, PNG o WebP · máx. 15 MB por fotografía (se optimizan automáticamente al subir).
+                    </p>
                 </form>
             )}
         </div>

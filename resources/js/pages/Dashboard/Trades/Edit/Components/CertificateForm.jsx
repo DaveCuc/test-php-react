@@ -6,6 +6,7 @@ import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { CustomFileUpload } from "@/Components/CustomFileUpload";
 import { Label } from "@/Components/ui/label";
+import { optimizeImage } from "@/lib/image-optimizer";
 
 export const CertificateForm = ({ initialData, tradeId }) => {
     const [isEditing, setIsEditing] = useState(false);
@@ -14,11 +15,13 @@ export const CertificateForm = ({ initialData, tradeId }) => {
     const [issuedAt, setIssuedAt] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [errorMessage, setErrorMessage] = useState("");
 
     const certificates = initialData.certificates || [];
 
     const toggleEdit = () => {
         setIsEditing((current) => !current);
+        setErrorMessage("");
         if (isEditing) {
             setFile(null);
             setName("");
@@ -27,25 +30,31 @@ export const CertificateForm = ({ initialData, tradeId }) => {
         }
     };
 
-    const onSubmit = (e) => {
+    const onSubmit = async (e) => {
         e.preventDefault();
         if (!file || !name) return;
 
         setIsLoading(true);
+        setErrorMessage("");
+
+        const processedFile = await optimizeImage(file);
 
         router.post(
             `/directory/trades/${tradeId}/certificates`,
-            { name, issued_at: issuedAt, file },
+            { name, issued_at: issuedAt, file: processedFile },
             {
                 preserveScroll: true,
                 onProgress: (e) => setProgress(e.percentage),
                 onSuccess: () => {
                     setIsLoading(false);
+                    setErrorMessage("");
                     toggleEdit();
                 },
-                onError: () => {
+                onError: (errors) => {
                     setIsLoading(false);
                     setProgress(0);
+                    const firstError = Object.values(errors || {})[0];
+                    setErrorMessage(firstError || "No se pudo subir el certificado. Verifica el formato y tamaño.");
                 },
             },
         );
@@ -159,11 +168,17 @@ export const CertificateForm = ({ initialData, tradeId }) => {
                             id="certificate-upload"
                             accept="image/*,.pdf"
                             file={file}
-                            onChange={(e) => setFile(e.target.files?.[0] || null)}
+                            onChange={(e) => {
+                                setFile(e.target.files?.[0] || null);
+                                setErrorMessage("");
+                            }}
                             isLoading={isLoading}
                             progress={progress}
                         />
                     </div>
+                    {errorMessage && (
+                        <p className="text-sm font-medium text-red-600">{errorMessage}</p>
+                    )}
                     <Button disabled={!file || !name || isLoading} type="submit" className="w-full md:w-auto rounded-none bg-brand text-white hover:bg-brand-darker font-bold uppercase tracking-wider">
                         Guardar Certificado
                     </Button>

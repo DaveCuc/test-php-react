@@ -171,7 +171,11 @@ class DirectoryTradeController extends Controller
         $this->ensureOwner($trade);
 
         $request->validate([
-            'image' => ['required', 'image', 'max:4096'],
+            'image' => ['required', 'image', 'max:15360'],
+        ], [
+            'image.required' => 'Debes seleccionar una imagen para el negocio.',
+            'image.image' => 'El archivo debe ser una imagen válida (JPG, PNG o WebP).',
+            'image.max' => 'La imagen no debe superar los 15 MB.',
         ]);
 
         if ($trade->image_url) {
@@ -196,7 +200,11 @@ class DirectoryTradeController extends Controller
 
         $request->validate([
             'images' => ['required', 'array', 'min:1'],
-            'images.*' => ['image', 'max:4096'],
+            'images.*' => ['image', 'max:15360'],
+        ], [
+            'images.required' => 'Debes seleccionar al menos una fotografía.',
+            'images.*.image' => 'Todos los archivos deben ser imágenes válidas (JPG, PNG o WebP).',
+            'images.*.max' => 'Cada fotografía no debe superar los 15 MB.',
         ]);
 
         $gallery = $trade->gallery_images ?? [];
@@ -261,14 +269,19 @@ class DirectoryTradeController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'issued_at' => ['nullable', 'date'],
-            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'name.required' => 'El nombre del certificado es obligatorio.',
+            'file.required' => 'Debes seleccionar un archivo para el certificado.',
+            'file.mimes' => 'El certificado debe ser un archivo PDF o imagen (JPG, PNG, WebP).',
+            'file.max' => 'El archivo del certificado no debe superar los 10 MB.',
         ]);
 
         $path = $request->file('file')->store('directorios/certificates', 'public');
 
         $trade->certificates()->create([
             'name' => $validated['name'],
-            'issued_at' => $validated['issued_at'],
+            'issued_at' => $validated['issued_at'] ?? null,
             'file_url' => '/storage/' . $path,
         ]);
 

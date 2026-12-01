@@ -2,29 +2,41 @@ import React, { useState } from "react";
 import { router } from "@inertiajs/react";
 import { Pencil, PlusCircle, ImageIcon } from "lucide-react";
 import { Button } from "@/Components/ui/button";
+import { optimizeImage } from "@/lib/image-optimizer";
 
 export const ImageForm = ({ initialData, articleId, label = "Imagen", endpoint, field = "image_url" }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [file, setFile] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const toggleEdit = () => setIsEditing((current) => !current);
+  const toggleEdit = () => {
+    setIsEditing((current) => !current);
+    setErrorMessage("");
+  };
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     if (!file) return;
 
     setIsLoading(true);
+    setErrorMessage("");
+    const optimizedFile = await optimizeImage(file);
     router.post(endpoint, {
-      image: file,
+      image: optimizedFile,
     }, {
       preserveScroll: true,
       onSuccess: () => {
         setIsLoading(false);
         setFile(null);
+        setErrorMessage("");
         toggleEdit();
       },
-      onError: () => setIsLoading(false)
+      onError: (errors) => {
+        setIsLoading(false);
+        const firstError = Object.values(errors || {})[0];
+        setErrorMessage(firstError || "No se pudo subir la imagen.");
+      }
     });
   };
 
@@ -72,7 +84,10 @@ export const ImageForm = ({ initialData, articleId, label = "Imagen", endpoint, 
                 id={`file-upload-${field}`}
                 type="file"
                 accept="image/*"
-                onChange={e => setFile(e.target.files[0])}
+                onChange={e => {
+                  setFile(e.target.files?.[0] || null);
+                  setErrorMessage("");
+                }}
                    className="hidden"
              />
              <label htmlFor={`file-upload-${field}`} className="cursor-pointer bg-brand text-white px-4 py-2 hover:bg-brand-darker font-bold uppercase tracking-wider text-sm rounded-none border border-brand transition">
@@ -82,6 +97,9 @@ export const ImageForm = ({ initialData, articleId, label = "Imagen", endpoint, 
                {file ? file.name : "Ningún archivo seleccionado"}
              </span>
            </div>
+           {errorMessage && (
+             <p className="text-sm font-medium text-red-600">{errorMessage}</p>
+           )}
            <Button disabled={!file || isLoading} type="submit" className="rounded-none bg-brand text-white hover:bg-brand-darker font-bold uppercase tracking-wider">Guardar Imagen</Button>
         </form>
       )}

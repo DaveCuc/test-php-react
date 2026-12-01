@@ -4,24 +4,32 @@ import { Pencil, PlusCircle, ImageIcon } from "lucide-react";
 
 import { Button } from "@/Components/ui/button";
 import { CustomFileUpload } from "@/Components/CustomFileUpload";
+import { optimizeImage } from "@/lib/image-optimizer";
 
 export const ImageForm = ({ initialData, tradeId }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [file, setFile] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [errorMessage, setErrorMessage] = useState("");
 
-    const toggleEdit = () => setIsEditing((current) => !current);
+    const toggleEdit = () => {
+        setIsEditing((current) => !current);
+        setErrorMessage("");
+    };
 
-    const onSubmit = (e) => {
+    const onSubmit = async (e) => {
         e.preventDefault();
         if (!file) return;
 
         setIsLoading(true);
+        setErrorMessage("");
+
+        const optimizedFile = await optimizeImage(file);
 
         router.post(
             `/directory/trades/${tradeId}/image`,
-            { image: file },
+            { image: optimizedFile },
             {
                 preserveScroll: true,
                 onProgress: (e) => setProgress(e.percentage),
@@ -29,11 +37,14 @@ export const ImageForm = ({ initialData, tradeId }) => {
                     setIsLoading(false);
                     setProgress(0);
                     setFile(null);
+                    setErrorMessage("");
                     toggleEdit();
                 },
-                onError: () => {
+                onError: (errors) => {
                     setIsLoading(false);
                     setProgress(0);
+                    const firstError = Object.values(errors || {})[0];
+                    setErrorMessage(firstError || "No se pudo subir la imagen. Verifica el formato y tamaño.");
                 },
             },
         );
@@ -94,15 +105,21 @@ export const ImageForm = ({ initialData, tradeId }) => {
                         id="trade-image-upload"
                         accept="image/*"
                         file={file}
-                        onChange={(e) => setFile(e.target.files?.[0] || null)}
+                        onChange={(e) => {
+                            setFile(e.target.files?.[0] || null);
+                            setErrorMessage("");
+                        }}
                         isLoading={isLoading}
                         progress={progress}
                     />
+                    {errorMessage && (
+                        <p className="text-sm font-medium text-red-600">{errorMessage}</p>
+                    )}
                     <Button disabled={!file || isLoading} type="submit" className="w-full md:w-auto rounded-none bg-brand text-white hover:bg-brand-darker font-bold uppercase tracking-wider w-full">
                         Guardar imagen
                     </Button>
                     <div className="mt-4 text-xs text-muted-foreground">
-                        Se recomienda una relación de aspecto de 16:9
+                        Se recomienda una relación de aspecto de 16:9 (JPG, PNG o WebP · máx. 15 MB; se optimiza automáticamente al subir).
                     </div>
                 </form>
             )}
